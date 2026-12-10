@@ -6,10 +6,16 @@
   NODE_VERSION = "24"
 
 # Forward API calls to the backend on Render, so the browser sees one origin.
-# Replace the URL with your Render service URL before deploying.
+# Keep the URL the same as in public/_redirects.
 [[redirects]]
   from = "/api/*"
   to = "https://amnx-backend.onrender.com/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/health/*"
+  to = "https://amnx-backend.onrender.com/health/:splat"
   status = 200
   force = true
 

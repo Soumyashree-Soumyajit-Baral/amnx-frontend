@@ -1,0 +1,5 @@
+# Copied into dist/, so this also works when dist is uploaded to Netlify by hand.
+# Keep the backend URL the same as in netlify.toml.
+/api/*  https://amnx-backend.onrender.com/api/:splat  200!
+/health/*  https://amnx-backend.onrender.com/health/:splat  200!
+/*      /index.html  200
