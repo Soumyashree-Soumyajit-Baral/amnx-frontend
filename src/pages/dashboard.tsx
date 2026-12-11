@@ -526,7 +526,7 @@ function LayerChart({
           <YAxis
             type="category"
             dataKey="layer"
-            width={96}
+            width={136}
             tickLine={false}
             axisLine={false}
             tick={{ fill: 'var(--foreground)', fontSize: 12 }}

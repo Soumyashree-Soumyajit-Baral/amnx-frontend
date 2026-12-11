@@ -14,6 +14,7 @@ import {
   Package,
   PackageCheck,
   Plane,
+  Replace,
   ScanLine,
   ShieldCheck,
   ShoppingCart,
@@ -179,11 +180,10 @@ const INCOTERMS = opts('EXW', 'FCA', 'FOB', 'CIF', 'DAP', 'DDP')
  * ------------------------------------------------------------------------- */
 
 const MASTER = 'Master data'
-const SUPPLY = 'Supply chain'
-const INVENTORY = 'Inventory'
+const SUPPLY = 'Supply Chain (Demand & Procurement)'
+const INVENTORY = 'Store (Inventory Management)'
 const LOGISTICS = 'Logistics'
-const TRADING = 'Trading'
-const ENGINEERING = 'Engineering'
+const MAINTENANCE = 'Maintenance'
 
 export const modules: ModuleDef[] = [
   /* ------------------------------ Master data ------------------------------ */
@@ -499,7 +499,7 @@ export const modules: ModuleDef[] = [
       st('SUBMITTED', 'info'),
       st('INABILITY_DECLARED', 'danger'),
       st('PR_RAISED', 'warning'),
-      st('CANNIBALISATION_IN_PROGRESS', 'warning'),
+      st('CANNIBALISATION_IN_PROGRESS', 'warning', 'Cannibalization in progress'),
       st('PARTIALLY_FULFILLED', 'info'),
       st('FULFILLED', 'success'),
       st('CANCELLED', 'neutral'),
@@ -1038,12 +1038,12 @@ export const modules: ModuleDef[] = [
         : null,
   },
 
-  /* -------------------------------- Trading -------------------------------- */
+  /* ------------------ Maintenance: repairs, loans, exchanges ------------------ */
   {
     key: 'repairs',
     title: 'Repairs',
     singular: 'repair cycle',
-    group: TRADING,
+    group: MAINTENANCE,
     icon: Wrench,
     description: 'Removal tags, repair decisions, repair orders, MRO tracking and BER.',
     titleField: 'partNumber',
@@ -1069,7 +1069,12 @@ export const modules: ModuleDef[] = [
       select(
         'removalType',
         'Removal type',
-        opts('UNSCHEDULED', 'SCHEDULED', 'CANNIBALISATION', ['AD_SB', 'AD / SB mandated']),
+        opts(
+          'UNSCHEDULED',
+          'SCHEDULED',
+          ['CANNIBALISATION', 'Cannibalization'],
+          ['AD_SB', 'AD / SB mandated'],
+        ),
         { section: 'Removal', required: true },
       ),
       area('faultDescription', 'Fault description', { section: 'Removal' }),
@@ -1086,7 +1091,7 @@ export const modules: ModuleDef[] = [
           'EXTERNAL_REPAIR',
           'IN_HOUSE_REPAIR',
           'WARRANTY_CLAIM',
-          'CANNIBALISE_FOR_PARTS',
+          ['CANNIBALISE_FOR_PARTS', 'Cannibalize for parts'],
           'SCRAP',
         ),
         { section: 'Decision' },
@@ -1113,7 +1118,7 @@ export const modules: ModuleDef[] = [
     key: 'loans',
     title: 'Loans',
     singular: 'loan',
-    group: TRADING,
+    group: MAINTENANCE,
     icon: Handshake,
     description: 'Inward and outward loans: FOC, replacement and chargeable return.',
     titleField: 'partner',
@@ -1173,7 +1178,7 @@ export const modules: ModuleDef[] = [
     key: 'exchanges',
     title: 'Exchanges',
     singular: 'exchange',
-    group: TRADING,
+    group: MAINTENANCE,
     icon: ArrowLeftRight,
     description: 'Exchange orders, core returns, deposits and conformance.',
     titleField: 'partner',
@@ -1264,7 +1269,7 @@ export const modules: ModuleDef[] = [
     key: 'warranty',
     title: 'Warranty',
     singular: 'warranty claim',
-    group: TRADING,
+    group: MAINTENANCE,
     icon: ShieldCheck,
     description: 'Warranty claims, pro-rata credits and recovery tracking.',
     titleField: 'partner',
@@ -1314,12 +1319,12 @@ export const modules: ModuleDef[] = [
     ],
   },
 
-  /* ------------------------------ Engineering ------------------------------ */
+  /* ------------------ Maintenance: aircraft and engineering ------------------- */
   {
     key: 'aircraft',
     title: 'Aircraft',
     singular: 'aircraft',
-    group: ENGINEERING,
+    group: MAINTENANCE,
     icon: Plane,
     description: 'Fleet register, ownership, utilisation and lease dates.',
     titleField: 'registration',
@@ -1363,7 +1368,7 @@ export const modules: ModuleDef[] = [
     key: 'work-orders',
     title: 'Work orders',
     singular: 'work order',
-    group: ENGINEERING,
+    group: MAINTENANCE,
     icon: ClipboardCheck,
     description: 'Routine and non-routine work, deferrals, labour and sign-offs.',
     titleField: 'description',
@@ -1420,7 +1425,7 @@ export const modules: ModuleDef[] = [
     key: 'tech-library',
     title: 'Tech library',
     singular: 'publication',
-    group: ENGINEERING,
+    group: MAINTENANCE,
     icon: BookOpen,
     description: 'ADs, SBs, AMP, MPD, CMM and company manuals.',
     titleField: 'referenceNumber',
@@ -1484,7 +1489,7 @@ export const modules: ModuleDef[] = [
     key: 'reliability',
     title: 'Reliability',
     singular: 'reliability alert',
-    group: ENGINEERING,
+    group: MAINTENANCE,
     icon: Activity,
     description: 'Removal rates, statistical alerts and corrective action plans.',
     titleField: 'scopeRef',
@@ -1536,9 +1541,104 @@ export const modules: ModuleDef[] = [
       text('capReference', 'Corrective action reference', { section: 'Investigation' }),
     ],
   },
+  {
+    key: 'cannibalization',
+    title: 'Cannibalization',
+    singular: 'cannibalization order',
+    group: MAINTENANCE,
+    icon: Replace,
+    description: 'Parts moved from a donor aircraft, with approvals and restoration tracking.',
+    titleField: 'partNumber',
+    statuses: [
+      st('ASSESSMENT', 'info'),
+      st('APPROVED', 'success'),
+      st('REJECTED', 'danger'),
+      st('REMOVAL_IN_PROGRESS', 'warning'),
+      st('PART_IN_TRANSIT', 'warning'),
+      st('INSTALLED', 'success'),
+      st('RESTORATION_PENDING', 'danger'),
+      st('RESTORATION_COMPLETE', 'success'),
+      st('CLOSED', 'neutral'),
+    ],
+    fields: [
+      text('partNumber', 'Part number', { section: 'Part', required: true, list: true }),
+      text('serialNumber', 'Serial number', { section: 'Part', required: true, list: true }),
+      select('partCondition', 'Condition on donor', CONDITIONS, { section: 'Part' }),
+      num('tsn', 'TSN (hours)', {
+        section: 'Part',
+        help: 'Check the remaining life is enough to transfer the part.',
+      }),
+      num('csn', 'CSN (cycles)', { section: 'Part' }),
+      text('recipientAircraft', 'Recipient aircraft', {
+        section: 'Aircraft',
+        required: true,
+        list: true,
+        placeholder: 'e.g. VT-XYZ',
+        help: 'The aircraft that needs the part.',
+      }),
+      text('donorAircraft', 'Donor aircraft', {
+        section: 'Aircraft',
+        required: true,
+        list: true,
+        placeholder: 'e.g. VT-ABC',
+        help: 'The aircraft the part is removed from.',
+      }),
+      select(
+        'donorStatus',
+        'Donor aircraft status',
+        opts(
+          'PARKED',
+          'IN_HEAVY_MAINTENANCE',
+          ['AOG_LOWER_PRIORITY', 'AOG (lower priority)'],
+          'IN_STORAGE',
+        ),
+        { section: 'Aircraft', required: true },
+      ),
+      date('donorNextFlight', 'Donor next scheduled flight', { section: 'Aircraft' }),
+      area('justification', 'Justification', {
+        section: 'Approval',
+        required: true,
+        placeholder: 'e.g. AOG at DXB, no stock available, donor in C-check for 30 days',
+      }),
+      check('engineeringApprovalRequired', 'Engineering approval required', {
+        section: 'Approval',
+        help: 'Needed for critical systems such as flight controls and engines.',
+      }),
+      text('engineeringApprovedBy', 'Engineering approved by', { section: 'Approval' }),
+      text('mccApprovedBy', 'MCC approved by', { section: 'Approval' }),
+      select(
+        'airworthinessApproval',
+        'Airworthiness approval',
+        opts('PENDING', ['PERMITTED', 'Permitted under MOE / regulations'], 'NOT_PERMITTED'),
+        { section: 'Approval' },
+      ),
+      text('melCdlReference', 'MEL / CDL reference', {
+        section: 'Approval',
+        help: 'Shows the donor may be dispatched without this part.',
+      }),
+      text('linkedDemand', 'Demand number', { section: 'Linked documents' }),
+      text('removalWorkOrder', 'Removal work order', { section: 'Linked documents' }),
+      text('installationWorkOrder', 'Installation work order', { section: 'Linked documents' }),
+      area('restorationPlan', 'Restoration plan', {
+        section: 'Restoration',
+        help: 'How the part will be replaced on the donor aircraft.',
+      }),
+      date('restorationDeadline', 'Restoration deadline', { section: 'Restoration', list: true }),
+      text('restorationReference', 'Restoration PR / PO number', { section: 'Restoration' }),
+    ],
+    validate: (v) => {
+      const tail = (x: unknown) =>
+        String(x ?? '')
+          .replace(/[\s-]/g, '')
+          .toUpperCase()
+      return tail(v.donorAircraft) && tail(v.donorAircraft) === tail(v.recipientAircraft)
+        ? { field: 'donorAircraft', message: 'The donor must be a different aircraft' }
+        : null
+    },
+  },
 ]
 
-export const moduleGroups = [MASTER, SUPPLY, INVENTORY, LOGISTICS, TRADING, ENGINEERING]
+export const moduleGroups = [MASTER, SUPPLY, INVENTORY, LOGISTICS, MAINTENANCE]
 
 export function findModule(key: string) {
   return modules.find((m) => m.key === key)

@@ -57,11 +57,11 @@ const pillars: { icon: LucideIcon; title: string; text: string; points: string[]
   {
     icon: Timer,
     title: 'Shorten every AOG',
-    text: 'When the shelf is empty, AMNX starts sourcing and cannibalisation at the same time.',
+    text: 'When the shelf is empty, AMNX starts sourcing and cannibalization at the same time.',
     points: [
       'Purchase requisition and donor search raised in parallel',
       'AOG desks, NFO and hand-carry tracked to the minute',
-      'Restoration of cannibalised parts never forgotten',
+      'Restoration of cannibalized parts never forgotten',
     ],
   },
   {
@@ -255,7 +255,7 @@ export function HomePage() {
         </Reveal>
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {moduleGroups.map((group, i) => (
-            <Reveal key={group} delay={(i % 3) * 0.06}>
+            <Reveal key={group} delay={(i % 3) * 0.06} className="sm:last:col-span-2">
               <div className="border-pub-border bg-pub-surface h-full rounded-xl border p-6">
                 <h3 className="text-pub-heading font-semibold">{group}</h3>
                 <ul className="mt-4 flex flex-wrap gap-2">

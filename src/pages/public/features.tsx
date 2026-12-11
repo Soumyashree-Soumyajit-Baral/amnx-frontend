@@ -34,14 +34,14 @@ const layers: Layer[] = [
     ],
   },
   {
-    group: 'Supply chain',
+    group: 'Supply Chain (Demand & Procurement)',
     id: 'supply-chain',
     title: 'Demand to payment, without gaps',
     intro:
       'Every purchase traces back to a demand, and every payment waits for the right paperwork.',
     capabilities: [
       'Demands from line maintenance, MCC, planning or stock replenishment',
-      'Inability to supply triggers a purchase requisition and a cannibalisation search together',
+      'Inability to supply triggers a purchase requisition and a cannibalization search together',
       'RFI, RFP and RFQ sent only to approved vendors',
       'Comparative statement of quotes ranked by total landed cost, with override reasons',
       'Three-way match of PO, goods receipt and invoice before payment',
@@ -49,7 +49,7 @@ const layers: Layer[] = [
     ],
   },
   {
-    group: 'Inventory',
+    group: 'Store (Inventory Management)',
     id: 'inventory',
     title: 'Stock you can trust',
     intro:
@@ -76,29 +76,22 @@ const layers: Layer[] = [
     ],
   },
   {
-    group: 'Trading',
-    id: 'trading',
-    title: 'Repairs, loans, exchanges and warranty',
-    intro: 'The commercial engine of the rotable market, with every obligation tracked to closure.',
+    group: 'Maintenance',
+    id: 'maintenance',
+    title: 'Repairs, loans and aircraft upkeep',
+    intro:
+      'Track every repair, loan, exchange and warranty claim to closure, linked to the aircraft, tasks and publications that need the part.',
     capabilities: [
       'Repair cycle from removal tag to repair order, return or BER',
       'Not-to-exceed limits and turnaround tracking for MROs',
       'Inward and outward loans: free of cost, replacement and chargeable return',
       'Ten exchange types with core return, deposit and conformance tracking',
       'Warranty claims with pro-rata credits and recovery method',
-    ],
-  },
-  {
-    group: 'Engineering',
-    id: 'engineering',
-    title: 'Engineering context for every part',
-    intro:
-      'Link material to the aircraft, tasks and publications that need it, or connect to your existing M&E system.',
-    capabilities: [
       'Fleet register with ownership, lease dates and utilisation',
       'Work orders with RII flags, MEL deferrals and billing',
       'Technical library for ADs, SBs, AMP, MPD and CMM',
       'Reliability alerts with root cause and corrective action',
+      'Cannibalization orders from donor approval to restoration',
     ],
   },
 ]
@@ -146,8 +139,8 @@ export function FeaturesPage() {
             One Platform for the Entire <span className={accentText}>Material Lifecycle</span>
           </h1>
           <p className="text-pub-body mx-auto mt-6 max-w-2xl text-lg leading-relaxed">
-            {modules.length} modules across master data, supply chain, inventory, logistics, trading
-            and engineering, built around the way aviation material actually moves.
+            {modules.length} modules across master data, supply chain, inventory, logistics and
+            maintenance, built around the way aviation material actually moves.
           </p>
         </Reveal>
         <nav className="mt-10 flex flex-wrap justify-center gap-2" aria-label="Feature areas">

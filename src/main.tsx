@@ -13,7 +13,7 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <App />
-        <Toaster richColors closeButton />
+        <Toaster position="top-center" richColors closeButton />
       </TooltipProvider>
       {/* Opt-in in development: set VITE_QUERY_DEVTOOLS=true in .env.local. */}
       {import.meta.env.VITE_QUERY_DEVTOOLS === 'true' && (

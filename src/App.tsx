@@ -96,50 +96,53 @@ export default function App() {
         <Route path="/app" nest>
           <RequireAuth>
             <AppShell>
-              <Switch>
-                <Route path="/" component={DashboardPage} />
-                {/* Fixed paths go before the /:module patterns, which would also match them. */}
-                <Route path="/account/password" component={ChangePasswordPage} />
-                <Route path="/admin/users">
-                  <SuperAdminOnly>
-                    <UsersPage />
-                  </SuperAdminOnly>
-                </Route>
-                <Route path="/admin/inquiries">
-                  <SuperAdminOnly>
-                    <InquiriesPage />
-                  </SuperAdminOnly>
-                </Route>
-                <Route path="/:module/new">
-                  {({ module }) => (
-                    <WithModule moduleKey={module}>
-                      {(m) => <RecordFormPage key={m.key} module={m} />}
-                    </WithModule>
-                  )}
-                </Route>
-                <Route path="/:module/:id/edit">
-                  {({ module, id }) => (
-                    <WithModule moduleKey={module}>
-                      {(m) => <RecordFormPage key={id} module={m} recordId={id} />}
-                    </WithModule>
-                  )}
-                </Route>
-                <Route path="/:module/:id">
-                  {({ module, id }) => (
-                    <WithModule moduleKey={module}>
-                      {(m) => <RecordDetailPage key={id} module={m} recordId={id} />}
-                    </WithModule>
-                  )}
-                </Route>
-                <Route path="/:module">
-                  {({ module }) => (
-                    <WithModule moduleKey={module}>
-                      {(m) => <RecordListPage key={m.key} module={m} />}
-                    </WithModule>
-                  )}
-                </Route>
-                <Route component={NotFoundPage} />
-              </Switch>
+              {/* The sidebar and header stay put while pages load. */}
+              <Suspense fallback={<PageFallback />}>
+                <Switch>
+                  <Route path="/" component={DashboardPage} />
+                  {/* Fixed paths go before the /:module patterns, which would also match them. */}
+                  <Route path="/account/password" component={ChangePasswordPage} />
+                  <Route path="/admin/users">
+                    <SuperAdminOnly>
+                      <UsersPage />
+                    </SuperAdminOnly>
+                  </Route>
+                  <Route path="/admin/inquiries">
+                    <SuperAdminOnly>
+                      <InquiriesPage />
+                    </SuperAdminOnly>
+                  </Route>
+                  <Route path="/:module/new">
+                    {({ module }) => (
+                      <WithModule moduleKey={module}>
+                        {(m) => <RecordFormPage key={m.key} module={m} />}
+                      </WithModule>
+                    )}
+                  </Route>
+                  <Route path="/:module/:id/edit">
+                    {({ module, id }) => (
+                      <WithModule moduleKey={module}>
+                        {(m) => <RecordFormPage key={id} module={m} recordId={id} />}
+                      </WithModule>
+                    )}
+                  </Route>
+                  <Route path="/:module/:id">
+                    {({ module, id }) => (
+                      <WithModule moduleKey={module}>
+                        {(m) => <RecordDetailPage key={id} module={m} recordId={id} />}
+                      </WithModule>
+                    )}
+                  </Route>
+                  <Route path="/:module">
+                    {({ module }) => (
+                      <WithModule moduleKey={module}>
+                        {(m) => <RecordListPage key={m.key} module={m} />}
+                      </WithModule>
+                    )}
+                  </Route>
+                  <Route component={NotFoundPage} />
+                </Switch>
+              </Suspense>
             </AppShell>
           </RequireAuth>
         </Route>
