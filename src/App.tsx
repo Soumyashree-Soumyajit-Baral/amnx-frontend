@@ -11,6 +11,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 // Each page loads on first visit, keeping the initial download small.
 const LoginPage = lazy(() => import('@/pages/login').then((m) => ({ default: m.LoginPage })))
+const SetPasswordPage = lazy(() =>
+  import('@/pages/set-password').then((m) => ({ default: m.SetPasswordPage })),
+)
 const DashboardPage = lazy(() =>
   import('@/pages/dashboard').then((m) => ({ default: m.DashboardPage })),
 )
@@ -37,6 +40,7 @@ const HomePage = lazy(() => import('@/pages/public/home').then((m) => ({ default
 const FeaturesPage = lazy(() =>
   import('@/pages/public/features').then((m) => ({ default: m.FeaturesPage })),
 )
+const AboutPage = lazy(() => import('@/pages/public/about').then((m) => ({ default: m.AboutPage })))
 const PrivacyPage = lazy(() =>
   import('@/pages/public/privacy').then((m) => ({ default: m.PrivacyPage })),
 )
@@ -92,6 +96,7 @@ export default function App() {
     <Suspense fallback={<PageFallback />}>
       <Switch>
         <Route path="/login" component={LoginPage} />
+        <Route path="/set-password" component={SetPasswordPage} />
         {/* The signed-in application. Paths inside are relative to /app. */}
         <Route path="/app" nest>
           <RequireAuth>
@@ -153,6 +158,7 @@ export default function App() {
               <Switch>
                 <Route path="/" component={HomePage} />
                 <Route path="/features" component={FeaturesPage} />
+                <Route path="/about" component={AboutPage} />
                 <Route path="/privacy" component={PrivacyPage} />
                 <Route path="/contact" component={ContactPage} />
                 <Route component={LegacyOrNotFound} />

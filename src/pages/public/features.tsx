@@ -105,12 +105,12 @@ const platform: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: KeyRound,
     title: 'Controlled passwords',
-    text: 'Admin-issued passwords must be changed at first sign-in. A reset signs the user out everywhere.',
+    text: 'Admin-issued passwords must be changed at first sign-in. Setting a new password ends every other session.',
   },
   {
     icon: Users,
     title: 'User management',
-    text: 'Superadmins create accounts, reset passwords and deactivate access instantly.',
+    text: 'Superadmins create, deactivate and delete accounts instantly.',
   },
   {
     icon: History,

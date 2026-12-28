@@ -3,15 +3,14 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import {
-  Check,
-  Copy,
-  KeyRound,
+  Info,
   Loader2,
   MoreHorizontal,
   Pencil,
   Plus,
   Search,
   ShieldCheck,
+  Trash2,
   UserCheck,
   UserX,
   Users,
@@ -48,10 +47,11 @@ import {
 } from '@/components/ui/table'
 import {
   useCreateUser,
-  useResetPassword,
+  useDeleteUser,
   useUpdateUser,
   useUsers,
   type ManagedUser,
+  type PasswordEmailed,
 } from '@/hooks/use-users'
 import { ApiError } from '@/lib/api'
 import { useCurrentUser } from '@/lib/auth'
@@ -61,13 +61,29 @@ import { cn } from '@/lib/utils'
 type DialogState =
   | { kind: 'create' }
   | { kind: 'edit'; user: ManagedUser }
-  | { kind: 'confirm-reset'; user: ManagedUser }
   | { kind: 'confirm-active'; user: ManagedUser }
-  | { kind: 'password'; user: ManagedUser; password: string; reason: 'created' | 'reset' }
+  | { kind: 'confirm-delete'; user: ManagedUser }
   | null
 
 const errorMessage = (error: unknown, fallback: string) =>
   error instanceof ApiError ? error.message : fallback
+
+/** Confirms the new account without showing the password, which only the user gets by email. */
+function notifyCreated({ user, email }: PasswordEmailed) {
+  if (email.sent) {
+    toast.success('User created', { description: `Sign-in details emailed to ${user.email}` })
+    return
+  }
+  // Stays until dismissed: without the email the user cannot sign in.
+  toast.warning('User created, but the email was not sent', {
+    description: `${email.reason} To try again, delete ${user.fullName} and add them again.`,
+    duration: Infinity,
+    closeButton: true,
+  })
+}
+
+const isExpired = (user: ManagedUser) =>
+  user.tempPasswordExpiresAt !== null && new Date(user.tempPasswordExpiresAt) <= new Date()
 
 function useDebounced<T>(value: T, ms: number) {
   const [debounced, setDebounced] = useState(value)
@@ -99,7 +115,7 @@ export function UsersPage() {
           <div>
             <h2 className="text-xl font-semibold tracking-tight">Users</h2>
             <p className="text-muted-foreground text-sm">
-              Create accounts, reset passwords and control access.
+              Create and delete accounts, and control access.
             </p>
           </div>
         </div>
@@ -178,7 +194,10 @@ export function UsersPage() {
                             <span className="text-muted-foreground text-xs font-normal">(you)</span>
                           )}
                         </p>
-                        <p className="text-muted-foreground truncate text-xs">{user.email}</p>
+                        <p className="text-muted-foreground truncate text-xs">
+                          {user.email}
+                          {user.mobile && ` · ${user.mobile}`}
+                        </p>
                       </div>
                     </div>
                   </TableCell>
@@ -203,9 +222,13 @@ export function UsersPage() {
                       >
                         {user.isActive ? 'Active' : 'Deactivated'}
                       </span>
-                      {user.isActive && user.mustChangePassword && (
-                        <p className="text-xs text-amber-700">Must set password</p>
-                      )}
+                      {user.isActive &&
+                        user.mustChangePassword &&
+                        (isExpired(user) ? (
+                          <p className="text-destructive text-xs">Temporary password expired</p>
+                        ) : (
+                          <p className="text-xs text-amber-700">Must set password</p>
+                        ))}
                     </div>
                   </TableCell>
                   <TableCell className="text-muted-foreground hidden text-xs md:table-cell">
@@ -228,12 +251,6 @@ export function UsersPage() {
                         </DropdownMenuItem>
                         {!isMe && (
                           <>
-                            <DropdownMenuItem
-                              onSelect={() => setDialog({ kind: 'confirm-reset', user })}
-                              disabled={!user.isActive}
-                            >
-                              <KeyRound /> Reset password
-                            </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               onSelect={() => setDialog({ kind: 'confirm-active', user })}
@@ -241,6 +258,12 @@ export function UsersPage() {
                             >
                               {user.isActive ? <UserX /> : <UserCheck />}
                               {user.isActive ? 'Deactivate' : 'Reactivate'}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onSelect={() => setDialog({ kind: 'confirm-delete', user })}
+                              variant="destructive"
+                            >
+                              <Trash2 /> Delete user
                             </DropdownMenuItem>
                           </>
                         )}
@@ -265,38 +288,28 @@ export function UsersPage() {
           user={dialog.kind === 'edit' ? dialog.user : undefined}
           isMe={dialog.kind === 'edit' && dialog.user.userId === me?.userId}
           onClose={close}
-          onCreated={(user, password) =>
-            setDialog({ kind: 'password', user, password, reason: 'created' })
-          }
-        />
-      )}
-      {dialog?.kind === 'confirm-reset' && (
-        <ResetDialog
-          user={dialog.user}
-          onClose={close}
-          onReset={(password) =>
-            setDialog({ kind: 'password', user: dialog.user, password, reason: 'reset' })
-          }
         />
       )}
       {dialog?.kind === 'confirm-active' && <ActiveDialog user={dialog.user} onClose={close} />}
-      {dialog?.kind === 'password' && (
-        <PasswordDialog
-          user={dialog.user}
-          password={dialog.password}
-          reason={dialog.reason}
-          onClose={close}
-        />
-      )}
+      {dialog?.kind === 'confirm-delete' && <DeleteDialog user={dialog.user} onClose={close} />}
     </div>
   )
 }
 
 /* ------------------------------ Create / edit ------------------------------ */
 
+/** Same rule as amnx-backend: 7 to 15 digits, with an optional + and separators. */
+const isMobile = (v: string) =>
+  v.length <= 30 && /^\+?[\d\s().-]+$/.test(v) && /^\d{7,15}$/.test(v.replace(/\D/g, ''))
+
 const userSchema = z.object({
   fullName: z.string().trim().min(1, 'Full name is required').max(120),
   email: z.string().trim().max(254),
+  // Optional when editing: accounts created before this field have no number.
+  mobile: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || isMobile(v), 'Enter a valid mobile number'),
   isSuperAdmin: z.boolean(),
 })
 type UserValues = z.infer<typeof userSchema>
@@ -305,19 +318,24 @@ function UserFormDialog({
   user,
   isMe,
   onClose,
-  onCreated,
 }: {
   user?: ManagedUser
   isMe: boolean
   onClose: () => void
-  onCreated: (user: ManagedUser, password: string) => void
 }) {
   const create = useCreateUser()
   const update = useUpdateUser()
   const saving = create.isPending || update.isPending
   const schema = user
     ? userSchema
-    : userSchema.extend({ email: z.email('Enter a valid email address').max(254) })
+    : userSchema.extend({
+        email: z.email('Enter a valid email address').max(254),
+        mobile: z
+          .string()
+          .trim()
+          .min(1, 'Mobile number is required')
+          .refine((v) => v === '' || isMobile(v), 'Enter a valid mobile number'),
+      })
 
   const {
     register,
@@ -328,6 +346,7 @@ function UserFormDialog({
     defaultValues: {
       fullName: user?.fullName ?? '',
       email: user?.email ?? '',
+      mobile: user?.mobile ?? '',
       isSuperAdmin: user?.isSuperAdmin ?? false,
     },
   })
@@ -338,6 +357,7 @@ function UserFormDialog({
         {
           userId: user.userId,
           fullName: values.fullName,
+          mobile: values.mobile || null,
           ...(isMe ? {} : { isSuperAdmin: values.isSuperAdmin }),
         },
         {
@@ -349,13 +369,13 @@ function UserFormDialog({
         },
       )
     } else {
-      create.mutate(
-        { email: values.email, fullName: values.fullName, isSuperAdmin: values.isSuperAdmin },
-        {
-          onSuccess: (result) => onCreated(result.user, result.temporaryPassword),
-          onError: (e) => toast.error(errorMessage(e, 'Could not create user')),
+      create.mutate(values, {
+        onSuccess: (result) => {
+          notifyCreated(result)
+          onClose()
         },
-      )
+        onError: (e) => toast.error(errorMessage(e, 'Could not create user')),
+      })
     }
   })
 
@@ -368,7 +388,7 @@ function UserFormDialog({
             <DialogDescription>
               {user
                 ? user.email
-                : 'They get a temporary password and choose their own at first sign-in.'}
+                : 'Enter their details. We email them everything they need to sign in.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -398,6 +418,18 @@ function UserFormDialog({
                 {errors.email && <p className="text-destructive text-xs">{errors.email.message}</p>}
               </div>
             )}
+            <div className="space-y-1.5">
+              <Label htmlFor="user-mobile">Mobile number</Label>
+              <Input
+                id="user-mobile"
+                type="tel"
+                autoComplete="off"
+                placeholder="+91 98765 43210"
+                aria-invalid={errors.mobile ? true : undefined}
+                {...register('mobile')}
+              />
+              {errors.mobile && <p className="text-destructive text-xs">{errors.mobile.message}</p>}
+            </div>
             <div className="flex items-start gap-2.5">
               <Checkbox
                 id="user-isSuperAdmin"
@@ -416,6 +448,18 @@ function UserFormDialog({
                 </p>
               </div>
             </div>
+            {!user && (
+              <div className="flex gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+                <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <p>
+                  <strong className="font-semibold">
+                    The password is generated automatically.
+                  </strong>{' '}
+                  It is temporary and valid for 72 hours. We email it to the user with a link to set
+                  their own password, which they must do before using AMNX.
+                </p>
+              </div>
+            )}
           </div>
 
           <DialogFooter>
@@ -434,48 +478,6 @@ function UserFormDialog({
 }
 
 /* ------------------------------ Confirmations ------------------------------ */
-
-function ResetDialog({
-  user,
-  onClose,
-  onReset,
-}: {
-  user: ManagedUser
-  onClose: () => void
-  onReset: (password: string) => void
-}) {
-  const reset = useResetPassword()
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Reset password for {user.fullName}?</DialogTitle>
-          <DialogDescription>
-            They are signed out everywhere and must sign in with a new temporary password, then
-            choose their own.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            disabled={reset.isPending}
-            onClick={() =>
-              reset.mutate(user.userId, {
-                onSuccess: (result) => onReset(result.temporaryPassword),
-                onError: (e) => toast.error(errorMessage(e, 'Could not reset password')),
-              })
-            }
-          >
-            {reset.isPending && <Loader2 className="animate-spin" />}
-            Reset password
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
 
 function ActiveDialog({ user, onClose }: { user: ManagedUser; onClose: () => void }) {
   const update = useUpdateUser()
@@ -522,59 +524,39 @@ function ActiveDialog({ user, onClose }: { user: ManagedUser; onClose: () => voi
   )
 }
 
-/* --------------------------- One-time password --------------------------- */
-
-function PasswordDialog({
-  user,
-  password,
-  reason,
-  onClose,
-}: {
-  user: ManagedUser
-  password: string
-  reason: 'created' | 'reset'
-  onClose: () => void
-}) {
-  const [copied, setCopied] = useState(false)
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(password)
-      setCopied(true)
-    } catch {
-      toast.error('Could not copy. Select the password and copy it manually.')
-    }
-  }
-
+function DeleteDialog({ user, onClose }: { user: ManagedUser; onClose: () => void }) {
+  const remove = useDeleteUser()
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{reason === 'created' ? 'User created' : 'Password reset'}</DialogTitle>
+          <DialogTitle>Permanently delete {user.fullName}?</DialogTitle>
           <DialogDescription>
-            Give {user.fullName} this temporary password. It is shown only once; they will choose
-            their own when they sign in.
+            This removes the account for {user.email} and cannot be undone. Records they worked on
+            are kept, but will no longer show who made those changes.
+            {user.isActive && ' To only block access, use Deactivate instead.'}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-2">
-          <dl className="bg-muted/50 space-y-2 rounded-lg border p-3 text-sm">
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">Email</dt>
-              <dd className="truncate font-medium">{user.email}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted-foreground">Temporary password</dt>
-              <dd className="font-mono font-medium select-all" data-testid="temporary-password">
-                {password}
-              </dd>
-            </div>
-          </dl>
-        </div>
         <DialogFooter>
-          <Button variant="outline" onClick={copy}>
-            {copied ? <Check /> : <Copy />}
-            {copied ? 'Copied' : 'Copy password'}
+          <Button variant="outline" onClick={onClose}>
+            Cancel
           </Button>
-          <Button onClick={onClose}>Done</Button>
+          <Button
+            variant="destructive"
+            disabled={remove.isPending}
+            onClick={() =>
+              remove.mutate(user.userId, {
+                onSuccess: () => {
+                  toast.success('User deleted')
+                  onClose()
+                },
+                onError: (e) => toast.error(errorMessage(e, 'Could not delete user')),
+              })
+            }
+          >
+            {remove.isPending && <Loader2 className="animate-spin" />}
+            Delete user
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -10,6 +10,7 @@ const YEAR = new Date().getFullYear()
 const links = [
   { href: '/', label: 'Home' },
   { href: '/features', label: 'Features' },
+  { href: '/about', label: 'About Us' },
   { href: '/privacy', label: 'Privacy Policy' },
   { href: '/contact', label: 'Contact Us' },
 ]

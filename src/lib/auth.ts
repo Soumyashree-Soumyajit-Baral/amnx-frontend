@@ -62,3 +62,30 @@ export function useChangePassword() {
     onSuccess: ({ user }) => queryClient.setQueryData(ME_QUERY_KEY, user),
   })
 }
+
+/** Checks the link from the account email before showing the form. */
+export function useCheckPasswordSetup(token: string) {
+  return useQuery({
+    queryKey: ['auth', 'password-setup', token],
+    queryFn: () =>
+      api.post<{ email: string; fullName: string }>('/api/v1/auth/password-setup/check', { token }),
+    enabled: token !== '',
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  })
+}
+
+/** Sets the password from the emailed link and signs the user in. */
+export function usePasswordSetup() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { token: string; newPassword: string }) =>
+      api.post<{ user: User }>('/api/v1/auth/password-setup', body),
+    onSuccess: ({ user }) => {
+      // Someone else may have been signed in here: drop everything they had loaded.
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[1] !== 'password-setup' })
+      queryClient.setQueryData(ME_QUERY_KEY, user)
+    },
+  })
+}

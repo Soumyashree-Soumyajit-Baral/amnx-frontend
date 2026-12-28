@@ -5,15 +5,21 @@ export type ManagedUser = {
   userId: string
   email: string
   fullName: string
+  /** Null on accounts created before mobile numbers were collected. */
+  mobile: string | null
   isSuperAdmin: boolean
   isActive: boolean
   mustChangePassword: boolean
+  tempPasswordExpiresAt: string | null
   lastLoginAt: string | null
   createdAt: string
   updatedAt: string
 }
 
-type WithPassword = { user: ManagedUser; temporaryPassword: string }
+/** `reason` explains why the email did not go out. */
+export type EmailResult = { sent: true } | { sent: false; reason: string }
+/** The password itself is only ever in the user's email, never in a response. */
+export type PasswordEmailed = { user: ManagedUser; email: EmailResult }
 
 const KEY = ['admin', 'users'] as const
 
@@ -33,8 +39,12 @@ function useInvalidateUsers() {
 export function useCreateUser() {
   const invalidate = useInvalidateUsers()
   return useMutation({
-    mutationFn: (body: { email: string; fullName: string; isSuperAdmin: boolean }) =>
-      api.post<WithPassword>('/api/v1/users', body),
+    mutationFn: (body: {
+      email: string
+      fullName: string
+      mobile: string
+      isSuperAdmin: boolean
+    }) => api.post<PasswordEmailed>('/api/v1/users', body),
     onSuccess: invalidate,
   })
 }
@@ -48,6 +58,7 @@ export function useUpdateUser() {
     }: {
       userId: string
       fullName?: string
+      mobile?: string | null
       isActive?: boolean
       isSuperAdmin?: boolean
     }) => api.patch<{ user: ManagedUser }>(`/api/v1/users/${userId}`, changes),
@@ -55,11 +66,10 @@ export function useUpdateUser() {
   })
 }
 
-export function useResetPassword() {
+export function useDeleteUser() {
   const invalidate = useInvalidateUsers()
   return useMutation({
-    mutationFn: (userId: string) =>
-      api.post<WithPassword>(`/api/v1/users/${userId}/reset-password`),
+    mutationFn: (userId: string) => api.delete<null>(`/api/v1/users/${userId}`),
     onSuccess: invalidate,
   })
 }
